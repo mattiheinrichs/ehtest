@@ -1,45 +1,40 @@
--- Mobile WebSocket Test (Chat-Output, kein Drawing!)
-local HttpService = game:GetService("HttpService")
-local Players = game:GetService("Players")
+print("=== Öffentlicher WebSocket Test startet ===")
 
-local player = Players.LocalPlayer
-local testUrl = "wss://echo.websocket.org"
-local testMsg = "Mobile Test: " .. tick()
+local testUrl = "wss://echo.websocket.org"  -- Public Echo Server
+local testMsg = "Test vom Roblox Executor: " .. tostring(os.time())
 
-print("=== MOBILE WS TEST ===")
-print("Executor: " .. (getexecutorname and getexecutorname() or "Unbekannt"))
-
--- Test WebSocket.connect
+-- Teste WebSocket.connect (deine funktionierende API!)
+print("\nTeste WebSocket.connect mit "..testUrl.."...")
 local success, ws = pcall(function()
     return WebSocket.connect(testUrl)
 end)
 
-if success and ws then
-    game.StarterGui:SetCore("ChatMakeSystemMessage", {
-        Text = "🟢 WS VERBUNDEN! (dein Executor unterstützt WebSocket)",
-        Color = Color3.new(0,1,0),
-        Font = 3,
-        FontSize = 24
-    })
+if success and ws and type(ws) ~= "string" then
+    print("WebSocket.connect → VERBUNDEN!")
     
-    ws.OnMessage:Connect(function(msg)
-        game.StarterGui:SetCore("ChatMakeSystemMessage", {
-            Text = "📨 ECHO: " .. tostring(msg),
-            Color = Color3.new(0,1,1),
-            FontSize = 20
-        })
+    -- OnMessage
+    local msgHandler = ws.OnMessage:Connect(function(msg)
+        print("WebSocket.connect ← ECHO empfangen: "..tostring(msg))
+        msgHandler:Disconnect()
     end)
     
+    -- OnClose  
+    ws.OnClose:Connect(function(code, reason)
+        print("WebSocket.connect → GESCHLOSSEN (Code: "..tostring(code)..")")
+    end)
+    
+    -- Send nach 1s
     wait(1)
-    ws:Send(testMsg)
+    local sendSuccess = pcall(function()
+        ws:Send(testMsg)
+    end)
+    
+    print("WebSocket.connect → Nachricht gesendet!")
+    wait(5)  -- Echo warten
+    pcall(function() ws:Close() end)
     
 else
-    game.StarterGui:SetCore("ChatMakeSystemMessage", {
-        Text = "🔴 WS FAIL: " .. tostring(ws) .. "\n(Delta/ArceusX? → HTTP fallback!)",
-        Color = Color3.new(1,0,0),
-        Font = 3,
-        FontSize = 24
-    })
+    print("WebSocket.connect → FEHLER: "..tostring(ws))
 end
 
-print("Fertig. Schaue in CHAT für Status!")
+print("\n=== Test Ende ===")
