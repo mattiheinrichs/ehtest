@@ -1,47 +1,45 @@
--- Fullscreen Rot/Grün WS-Test (automatisch!)
-local quad = Drawing.new("Quad")
-quad.PointA = Vector2.new(0, 0)
-quad.PointB = Vector2.new(1920, 0)
-quad.PointC = Vector2.new(1920, 1080)
-quad.PointD = Vector2.new(0, 1080)
-quad.Color = Color3.new(1, 0, 0)  -- ROT standard
-quad.Thickness = 5
-quad.Transparency = 0.3
-quad.Filled = true
+-- Mobile WebSocket Test (Chat-Output, kein Drawing!)
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 
-local statusText = Drawing.new("Text")
-statusText.Size = 80
-statusText.Position = Vector2.new(960, 500)
-statusText.Color = Color3.new(1,1,1)
-statusText.Center = true
-statusText.Outline = true
-statusText.Font = 3
-statusText.Text = "TESTET..."
+local player = Players.LocalPlayer
+local testUrl = "wss://echo.websocket.org"
+local testMsg = "Mobile Test: " .. tick()
 
--- Auto-Test
-spawn(function()
-    local success, ws = pcall(WebSocket.connect, "wss://echo.websocket.org")
-    
-    if success and ws then
-        quad.Color = Color3.new(0, 1, 0)  -- GRÜN!
-        statusText.Text = "WS OK ✓"
-        
-        ws.OnMessage:Connect(function(msg)
-            statusText.Text = "ECHO OK!"
-        end)
-        
-        ws.OnClose:Connect(function()
-            quad.Color = Color3.new(1, 0.5, 0)
-        end)
-        
-        wait(1)
-        ws:Send("Test")
-        
-    else
-        quad.Color = Color3.new(1, 0, 0)  -- ROT
-        statusText.Text = "WS FAIL ✗"
-    end
-    
-    wait(10)
-    quad.Visible = false  -- Nach 10s weg
+print("=== MOBILE WS TEST ===")
+print("Executor: " .. (getexecutorname and getexecutorname() or "Unbekannt"))
+
+-- Test WebSocket.connect
+local success, ws = pcall(function()
+    return WebSocket.connect(testUrl)
 end)
+
+if success and ws then
+    game.StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = "🟢 WS VERBUNDEN! (dein Executor unterstützt WebSocket)",
+        Color = Color3.new(0,1,0),
+        Font = 3,
+        FontSize = 24
+    })
+    
+    ws.OnMessage:Connect(function(msg)
+        game.StarterGui:SetCore("ChatMakeSystemMessage", {
+            Text = "📨 ECHO: " .. tostring(msg),
+            Color = Color3.new(0,1,1),
+            FontSize = 20
+        })
+    end)
+    
+    wait(1)
+    ws:Send(testMsg)
+    
+else
+    game.StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = "🔴 WS FAIL: " .. tostring(ws) .. "\n(Delta/ArceusX? → HTTP fallback!)",
+        Color = Color3.new(1,0,0),
+        Font = 3,
+        FontSize = 24
+    })
+end
+
+print("Fertig. Schaue in CHAT für Status!")
