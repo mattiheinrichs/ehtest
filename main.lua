@@ -1,40 +1,56 @@
-print("=== Öffentlicher WebSocket Test startet ===")
+-- MOBILE WS TEST (Chat + Console)
+local HttpService = game:GetService("HttpService")
 
-local testUrl = "wss://echo.websocket.org"  -- Public Echo Server
-local testMsg = "Test vom Roblox Executor: " .. tostring(os.time())
-
--- Teste WebSocket.connect (deine funktionierende API!)
-print("\nTeste WebSocket.connect mit "..testUrl.."...")
-local success, ws = pcall(function()
-    return WebSocket.connect(testUrl)
-end)
-
-if success and ws and type(ws) ~= "string" then
-    print("WebSocket.connect → VERBUNDEN!")
-    
-    -- OnMessage
-    local msgHandler = ws.OnMessage:Connect(function(msg)
-        print("WebSocket.connect ← ECHO empfangen: "..tostring(msg))
-        msgHandler:Disconnect()
-    end)
-    
-    -- OnClose  
-    ws.OnClose:Connect(function(code, reason)
-        print("WebSocket.connect → GESCHLOSSEN (Code: "..tostring(code)..")")
-    end)
-    
-    -- Send nach 1s
-    wait(1)
-    local sendSuccess = pcall(function()
-        ws:Send(testMsg)
-    end)
-    
-    print("WebSocket.connect → Nachricht gesendet!")
-    wait(5)  -- Echo warten
-    pcall(function() ws:Close() end)
-    
-else
-    print("WebSocket.connect → FEHLER: "..tostring(ws))
+-- Chat-Meldung senden (sichtbar auf JEDDEM Executor)
+local function chatMsg(text, color)
+    game.StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = "[WS-TEST] " .. text,
+        Color = color or Color3.new(1,1,1),
+        FontSize = 22
+    })
 end
 
-print("\n=== Test Ende ===")
+chatMsg("🧪 WebSocket Test startet...", Color3.new(1,1,0))
+
+local testUrl = "wss://echo.websocket.org"
+local testMsg = "Handy-Test"
+
+print("=== WS TEST (Handy) ===")
+
+-- Test 1: WebSocket
+local success1, ws = pcall(WebSocket.connect, testUrl)
+if success1 and ws then
+    chatMsg("🟢 WebSocket.connect OK!", Color3.new(0,1,0))
+    print("✓ WebSocket.connect → VERBUNDEN!")
+    
+    ws.OnMessage:Connect(function(msg)
+        chatMsg("📨 Echo: " .. tostring(msg):sub(1,50), Color3.new(0,1,1))
+        print("Echo: " .. tostring(msg))
+    end)
+    
+    wait(1)
+    ws:Send(testMsg)
+    print("→ Send: " .. testMsg)
+    
+else
+    chatMsg("🔴 WebSocket FAIL: " .. tostring(ws), Color3.new(1,0,0))
+    print("✗ WebSocket: " .. tostring(ws))
+end
+
+-- Test 2: HttpService (Fallback für Mobile)
+chatMsg("🔄 Teste HttpService...", Color3.new(1,1,0))
+local success2 = pcall(function()
+    local res = HttpService:GetAsync("https://httpbin.org/get")
+    return res
+end)
+
+if success2 then
+    chatMsg("🟢 HttpService OK (für Server perfekt!)", Color3.new(0,1,0))
+    print("✓ HttpService OK")
+else
+    chatMsg("🔴 HttpService FAIL", Color3.new(1,0,0))
+    print("✗ HttpService FAIL")
+end
+
+chatMsg("✅ Test fertig! (Chat unten anschauen)", Color3.new(0,1,0))
+print("=== TEST ENDE ===")
